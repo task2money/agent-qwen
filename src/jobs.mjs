@@ -109,7 +109,7 @@ export function createJob({ command, command_kind = 'qwen', parent_job_id = '', 
   }
 
   let layer = null;
-  let layerCreated = false;
+  const layerCreated = true;
   if (parentId) {
     const parent = jobs.get(parentId);
     if (!parent) {
@@ -118,14 +118,16 @@ export function createJob({ command, command_kind = 'qwen', parent_job_id = '', 
       throw err;
     }
     layer = createLayer({ parentId: parent.layer_id, name: text.slice(0, 80), kind: 'job' });
-    layerCreated = true;
   } else {
-    layer = getLayer(repoLayerId);
-    if (!layer) {
+    const parentLayer = getLayer(repoLayerId);
+    if (!parentLayer) {
       const err = new Error('repo layer not found');
       err.status = 404;
       throw err;
     }
+    // Match onlineServiceJS: every instruction stacks a new writable layer on
+    // top of the selected layer so it can be deleted/rolled back independently.
+    layer = createLayer({ parentId: parentLayer.layer_id, name: text.slice(0, 80), kind: 'job' });
   }
 
   const job = {

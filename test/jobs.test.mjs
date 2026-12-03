@@ -48,7 +48,11 @@ test('parent job stacks a child layer and isolates writes', async () => {
   });
   const parentDone = await waitJob(parent.id);
   assert.equal(parentDone.status, 'succeeded');
-  assert.ok(fs.existsSync(path.join(base.dir, 'parent.txt')), 'repo layer write lands in base layer');
+  assert.ok(parent.layer_id !== base.layer_id, 'instruction stacks a new layer on repo_layer_id');
+  const parentDir = getLayer(parent.layer_id).dir;
+  assert.ok(fs.existsSync(path.join(parentDir, 'parent.txt')), 'write lands in the stacked job layer');
+  assert.ok(fs.existsSync(path.join(parentDir, 'base.txt')), 'stacked layer copies the selected layer');
+  assert.ok(!fs.existsSync(path.join(base.dir, 'parent.txt')), 'selected layer is not mutated');
 
   const child = createJob({
     command: 'echo child > child.txt',
@@ -57,11 +61,11 @@ test('parent job stacks a child layer and isolates writes', async () => {
   });
   const childDone = await waitJob(child.id);
   assert.equal(childDone.status, 'succeeded');
-  assert.ok(child.layer_id !== base.layer_id, 'child job gets a new layer');
+  assert.ok(child.layer_id !== parent.layer_id, 'child job gets a new layer');
   const childDir = getLayer(child.layer_id).dir;
   assert.ok(fs.existsSync(path.join(childDir, 'base.txt')), 'child layer copies parent content');
   assert.ok(fs.existsSync(path.join(childDir, 'child.txt')));
-  assert.ok(!fs.existsSync(path.join(base.dir, 'child.txt')), 'child writes do not leak to parent');
+  assert.ok(!fs.existsSync(path.join(parentDir, 'child.txt')), 'child writes do not leak to parent');
 
   const steps = readSteps(child.id, {});
   assert.equal(steps.total_steps, 1);
