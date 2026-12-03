@@ -703,6 +703,7 @@ async function refresh(){
 refresh();
 const es = new EventSource(base + '/api/events/stream?access_token=' + encodeURIComponent(token));
 es.onmessage = () => refresh();
-setInterval(refresh, 15000);
+const refreshTimer = setInterval(refresh, 15000);
+window.addEventListener('pagehide', () => clearInterval(refreshTimer));
 </script></body></html>`;
 }

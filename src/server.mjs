@@ -67,6 +67,20 @@ app.use((err, req, res, next) => {
   res.status(500).json({ detail: String(err?.message || err).slice(0, 1000) });
 });
 
+let layerGraphInitialTimer = null;
+let layerGraphPushTimer = null;
+
+function stopLayerGraphPusher() {
+  if (layerGraphInitialTimer) {
+    clearTimeout(layerGraphInitialTimer);
+    layerGraphInitialTimer = null;
+  }
+  if (layerGraphPushTimer) {
+    clearInterval(layerGraphPushTimer);
+    layerGraphPushTimer = null;
+  }
+}
+
 function startLayerGraphPusher() {
   if (['1', 'true', 'yes', 'on'].includes(String(process.env.QWEN_SKIP_LAYER_GRAPH_PUSH || '').toLowerCase())) {
     return;
@@ -82,9 +96,9 @@ function startLayerGraphPusher() {
       /* soft fail */
     }
   };
-  setTimeout(() => {
+  layerGraphInitialTimer = setTimeout(() => {
     void tick();
-    setInterval(() => void tick(), layerGraphPushIntervalSec() * 1000);
+    layerGraphPushTimer = setInterval(() => void tick(), layerGraphPushIntervalSec() * 1000);
   }, 10000);
 }
 
@@ -105,6 +119,7 @@ const server = app.listen(port(), '0.0.0.0', () => {
 for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, () => {
     logInfo('server_shutdown', { signal: sig });
+    stopLayerGraphPusher();
     server.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 3000).unref();
   });

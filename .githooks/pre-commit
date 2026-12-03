@@ -1,0 +1,166 @@
+#!/bin/bash
+# Node 仓库 pre-commit（共享库版 random_test_runner.sh）：
+# 1) 优先运行暂存的 *.test.mjs / *.test.js / *.unit.test.js / *.test.ts
+# 2) 对其余测例按比例随机抽测（默认 30%，保证至少 1 个）
+# 3) 任一测试失败则阻止提交
+# 4) 承载系统管理台的仓：路由/侧栏/页面变更时校验功能挂载登记（OPT-20261025-032）
+# 库: scripts/hooks/lib/random_test_runner.sh（SSOT，由 deploy_repo_random_precommit.sh 分发）
+
+set -u
+
+HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
+LIB="$HOOK_DIR/lib/random_test_runner.sh"
+if [ ! -f "$LIB" ]; then
+    echo "ERROR: shared lib missing: $LIB" >&2
+    echo "       redeploy: bash <monorepo-root>/scripts/deploy_repo_random_precommit.sh" >&2
+    exit 1
+fi
+source "$LIB"
+# Session Hub 提交锁校验（v1.1.0，可选 — 二进制缺失时放行）
+SES_LIB="$HOOK_DIR/lib/session_lock_check.sh"
+if [ -f "$SES_LIB" ]; then source "$SES_LIB"; session_hub_lock_check; fi
+# v247 Phase 2: local deploy-binaries staging retired (no auto-collect on commit).
+
+cleanup() {
+    echo "如果有测例失败，记得修复"
+    echo "如果提交失败，记得先尝试修复，不行再忽略测例"
+}
+trap cleanup EXIT
+
+# 仅变更 hooks/文档时跳过抽测，便于自举提交钩子模板（非 --no-verify）
+rt_bootstrap_skip && exit 0
+
+# ── 本地唯一门禁：编译（硬约束 96）──────────────────────────────────
+# 测试/静态检查在 Jenkins ci/quality-gates；本地提交默认只做编译。
+#   TASKAPP_LOCAL_GATES=compile（默认）| 1/full（原全量钩子）| 0/off（不做）
+LOCAL_GATES="${TASKAPP_LOCAL_GATES:-compile}"
+case "$LOCAL_GATES" in
+  1|full|all) : ;;
+  compile|on)
+    _repo="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+    _meta=""
+    _p="$_repo"
+    while [ "$_p" != "/" ] && [ -n "$_p" ]; do
+      if [ -f "$_p/scripts/lib/compile_gate.sh" ] && [ -f "$_p/.gitmodules" ]; then
+        _meta="$_p"; break
+      fi
+      _p="$(dirname "$_p")"
+    done
+    if [ -n "$_meta" ]; then
+      exec bash "$_meta/scripts/lib/compile_gate.sh" --repo "$_repo" --staged
+    fi
+    echo "compile gate not available (meta root not found); skipping" >&2
+    exit 0
+    ;;
+  *)
+    echo "local gates disabled (Jenkins ci/quality-gates is authoritative)"
+    exit 0
+    ;;
+esac
+
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+echo "Running pre-commit Node tests in $(pwd)..."
+export PRE_COMMIT=1
+TEST_RATIO="${PRECOMMIT_TEST_RATIO:-30}"
+STAGED_FILES="$(git diff --cached --name-only 2>/dev/null || true)"
+# OPT-20261002-005: remember how many paths were staged before long random tests.
+STAGED_COUNT_AT_START=0
+if [ -n "$STAGED_FILES" ]; then
+    STAGED_COUNT_AT_START="$(printf '%s\n' "$STAGED_FILES" | grep -c . || true)"
+fi
+# OPT-20261014-013: 同时留一份**集合**快照——只比数量会静默放行并发会话在测试窗口
+# 里追加的条目（会被裹挟进本次提交）。收尾由 rt_assert_staged_preserved 做集合比对。
+STAGED_SET_AT_START="$(printf '%s\n' "$STAGED_FILES" | grep -v '^$' | LC_ALL=C sort -u || true)"
+GUARD_LIB="$HOOK_DIR/lib/rt_assert_staged_preserved.sh"
+if [ -f "$GUARD_LIB" ]; then
+    # shellcheck source=/dev/null
+    source "$GUARD_LIB"
+fi
+
+# OPT-20261025-032: 元仓门禁 check_system_admin_feature_mount.py 只在元仓指针提交时
+# 运行；在 taskFE 里新增 /system-admin 路由、侧栏入口或带 data-admin-feature 的页面却
+# 忘了登记 featureMountRegistry.js 时，子仓提交照常通过，问题要拖到下一次元仓提交才暴露
+# （元仓 hook 不检查子仓索引）。把同一判据前移到子仓自己的提交点：仅当本仓带管理页登记册
+# 且暂存文件可能改变挂载关系时执行；独立 clone（无 db 子仓脚本）自动跳过。
+MONOREPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+FEATURE_MOUNT_GATE="$MONOREPO_ROOT/db/scripts/ci/check_system_admin_feature_mount.py"
+if [ -n "$STAGED_FILES" ] \
+   && [ -f "$FEATURE_MOUNT_GATE" ] \
+   && [ -f "$MONOREPO_ROOT/taskFE/app/src/system-admin/featureMountRegistry.js" ]; then
+    if printf '%s\n' "$STAGED_FILES" \
+       | grep -qE '^app/src/(router/adminRoutes\.js|components/systemAdminSidebarNav\.js|.*\.vue$|system-admin/)'; then
+        echo "Checking system-admin feature mount registry..."
+        python3 "$FEATURE_MOUNT_GATE" || exit 1
+    fi
+fi
+
+# OPT-20260818-004: 顶层 vi.mock 但无 VITEST 护栏的 *.test.js 在 pre-commit 的
+# node --test 直跑下会崩溃（Vitest mocker 未初始化），静态阻断以防再次引入。
+if [ -n "$STAGED_FILES" ]; then
+    while IFS= read -r test_file; do
+        [ -z "$test_file" ] && continue
+        case "$test_file" in
+            *.test.js|*.test.mjs|*.unit.test.js)
+                if grep -q 'vi\.mock(' "$test_file" 2>/dev/null \
+                   && ! grep -q 'process\.env\.VITEST' "$test_file" 2>/dev/null; then
+                    echo "ERROR: $test_file 使用 vi.mock 但缺少 VITEST 护栏（OPT-20260818-004）" >&2
+                    echo "       pre-commit 以 node --test 直跑时 Vitest mocker 未初始化会崩溃。" >&2
+                    echo "       请把 vi.mock 包进 if (!process.env.VITEST) {...} / dynamic import 块内。" >&2
+                    exit 1
+                fi
+                ;;
+        esac
+    done <<< "$STAGED_FILES"
+fi
+
+TMP_ALL="$(mktemp)"
+TMP_STAGED="$(mktemp)"
+TMP_TO_RUN="$(mktemp)"
+trap 'rm -f "$TMP_ALL" "$TMP_STAGED" "$TMP_TO_RUN"; cleanup' EXIT
+
+rt_js_collect_files > "$TMP_ALL"
+if [ ! -s "$TMP_ALL" ]; then
+    echo "No Node test files found. Commit can proceed."
+    exit 0
+fi
+
+# 暂存 100%
+while IFS= read -r test_file; do
+    [ -z "$test_file" ] && continue
+    if echo "$STAGED_FILES" | grep -qxF "$test_file" 2>/dev/null; then
+        echo "$test_file" >> "$TMP_STAGED"
+    fi
+done < "$TMP_ALL"
+
+if [ -s "$TMP_STAGED" ]; then
+    echo "Running staged Node tests..."
+    # OPT-20261014-001: 批量入口 —— 同一 vitest 工程的文件合并为**一次** vitest 调用
+    # （逐文件调用每文件重启一次 vitest，实测 4-6s/文件，抽测 397 文件 ≈ 30 分钟，
+    # 超本钩子超时预算）。Node 内置测试文件仍逐个 node --test。
+    STAGED_TESTS=()
+    while IFS= read -r _t; do [ -n "$_t" ] && STAGED_TESTS+=("$_t"); done < "$TMP_STAGED"
+    rt_js_run_batch ${STAGED_TESTS[@]+"${STAGED_TESTS[@]}"} || exit 1
+fi
+
+# 随机抽测（排除暂存文件）
+echo "Running random Node tests (ratio=${TEST_RATIO}%)..."
+if [ -s "$TMP_STAGED" ]; then
+    grep -vxFf "$TMP_STAGED" "$TMP_ALL" | rt_pick_random "$TEST_RATIO" > "$TMP_TO_RUN"
+else
+    rt_pick_random "$TEST_RATIO" < "$TMP_ALL" > "$TMP_TO_RUN"
+fi
+RANDOM_TESTS=()
+while IFS= read -r _t; do [ -n "$_t" ] && RANDOM_TESTS+=("$_t"); done < "$TMP_TO_RUN"
+if [ "${#RANDOM_TESTS[@]}" -gt 0 ]; then
+    echo "Random pick: ${#RANDOM_TESTS[@]} file(s)"
+    rt_js_run_batch ${RANDOM_TESTS[@]+"${RANDOM_TESTS[@]}"} || exit 1
+fi
+
+echo "All Node unit tests passed. Commit can proceed."
+
+# OPT-20261002-005: fail closed if another process cleared the index mid-hook.
+if declare -F rt_assert_staged_preserved >/dev/null 2>&1; then
+    rt_assert_staged_preserved || exit 1
+fi
