@@ -34,11 +34,16 @@ export function containerName() {
 }
 
 export function publicIp() {
-  return envStr('PUBLIC_IP') || envStr('TASKAPP_PUBLIC_IP');
+  return (
+    envStr('PUBLIC_IP') ||
+    envStr('TASKAPP_PUBLIC_IP') ||
+    envStr('TRAE_PUBLIC_IP') ||
+    envStr('QWEN_PUBLIC_IP')
+  );
 }
 
 export function hostHttpPort() {
-  return envInt('HOST_HTTP_PORT', port());
+  return envInt('HOST_HTTP_PORT', envInt('TRAE_HOST_HTTP_PORT', port()));
 }
 
 export function businessApiEndpointRaw() {

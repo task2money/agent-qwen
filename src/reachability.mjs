@@ -58,7 +58,7 @@ export function computeReachability(env = process.env) {
 
   // When SaaS runs on the same host, probes go through loopback.
   const taskApi = taskApiEndpointRaw();
-  let colocated = envBool('QWEN_AGENT_SAAS_COLOCATED', false);
+  let colocated = envBool('QWEN_AGENT_SAAS_COLOCATED', envBool('TRAE_SAAS_COLOCATED', false));
   if (!colocated && taskApi) {
     try {
       const u = new URL(/^[a-z]+:\/\//i.test(taskApi) ? taskApi : `http://${taskApi}`);
@@ -74,7 +74,7 @@ export function computeReachability(env = process.env) {
 
   let vscodeUrl = '';
   if (envBool('CODE_SERVER_ENABLED', false) && publicIpValue) {
-    const vport = parseInt(env.CODE_SERVER_PORT || '8888', 10) || 8888;
+    const vport = parseInt(env.CODE_SERVER_PORT || env.TRAE_HOST_VSCODE_PORT || '8888', 10) || 8888;
     const auth = publicIpValue.includes(':') && !publicIpValue.startsWith('[') ? `[${publicIpValue}]` : publicIpValue;
     vscodeUrl = `http://${auth}:${vport}`;
   }
