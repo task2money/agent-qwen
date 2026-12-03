@@ -179,7 +179,7 @@ export class SaasClient {
 
   // ── heartbeat loop ─────────────────────────────────────────────────────────
 
-  heartbeatOnce(message = 'qwen-agent') {
+  heartbeatOnce(message = 'agent-qwen') {
     const body = heartbeatBody(this.env, {
       seq: ++this._heartbeatSeq,
       ack: this._saasAck,
@@ -206,7 +206,7 @@ export class SaasClient {
     const sec = heartbeatIntervalSec();
     let failures = 0;
     const tick = () => {
-      void this.heartbeatOnce('qwen-agent').then((ok) => {
+      void this.heartbeatOnce('agent-qwen').then((ok) => {
         if (ok) {
           failures = 0;
           return;

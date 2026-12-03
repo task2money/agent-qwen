@@ -161,12 +161,12 @@ export async function gitLogText(dir, { filePath = '', limit = 20 } = {}) {
 export async function gitCommit(dir, message) {
   const add = await runGit(['add', '-A'], { cwd: dir });
   if (add.code !== 0) throw new Error(add.stderr || 'git add failed');
-  const msg = String(message || '').trim() || `chore(qwen-agent): checkpoint ${new Date().toISOString()}`;
+  const msg = String(message || '').trim() || `chore(agent-qwen): checkpoint ${new Date().toISOString()}`;
   const name = await runGit(['config', '--get', 'user.name'], { cwd: dir });
   const email = await runGit(['config', '--get', 'user.email'], { cwd: dir });
   const args = [];
-  if (name.code !== 0 || !name.stdout.trim()) args.push('-c', 'user.name=qwen-agent');
-  if (email.code !== 0 || !email.stdout.trim()) args.push('-c', 'user.email=qwen-agent@localhost');
+  if (name.code !== 0 || !name.stdout.trim()) args.push('-c', 'user.name=agent-qwen');
+  if (email.code !== 0 || !email.stdout.trim()) args.push('-c', 'user.email=agent-qwen@localhost');
   args.push('commit', '-m', msg);
   const r = await runGit(args, { cwd: dir });
   return { code: r.code, stdout: r.stdout, stderr: r.stderr };

@@ -1,10 +1,10 @@
-# qwen-agent
+# agent-qwen
 
 **Qwen Code 的 SaaS 容器运行时**：把 [QwenLM/qwen-code](https://github.com/QwenLM/qwen-code)
 包装成可入住 [provider.daydaymoney.com](https://provider.daydaymoney.com/) 的机器容器镜像，
 提供 `saas-machine-container` v1 契约的入站 API 与出站 SaaS 调用。
 
-与 `trae-agent` 的角色相同（平台镜像 + 容器控制面），Agent 内核换成 qwen-code：
+与 `agent-trae` 的角色相同（平台镜像 + 容器控制面），Agent 内核换成 qwen-code：
 
 - **控制面**：Node 22 + Express，监听 `:8765`（与平台容器约定一致）
 - **Agent**：`qwen -p … --output-format stream-json --approval-mode=yolo`（headless）
@@ -19,7 +19,7 @@
                        └───────────────────────────────────┬────────────────────────────────────────────┘
                                                            │ scoped: /api/tenant/{t}/workspace/{w}/task/{k}/…
 ┌──────────────────────────────────────────────────────────▼─────────────────────────────────────────────┐
-│ qwen-agent container                                                                                    │
+│ agent-qwen container                                                                                    │
 │  ┌───────────────┐   ┌───────────────┐   ┌────────────────┐   ┌────────────────┐   ┌──────────────────┐ │
 │  │ auth + scope  │ → │ routes /api/* │ → │ jobs runtime   │ → │ qwen-code CLI  │   │ layers (writable)│ │
 │  └───────────────┘   └───────┬───────┘   └────────┬───────┘   └────────────────┘   └──────────────────┘ │

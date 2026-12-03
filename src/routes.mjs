@@ -177,7 +177,7 @@ export function registerRoutes(app, { upload }) {
     const branch = String(req.body?.branch || '').trim() || undefined;
     const depth = Number(req.body?.depth) || undefined;
     cloneJobs.set(layer.layer_id, { status: 'queued', error: '', started_at: new Date().toISOString() });
-    appendCloneLog(layer.layer_id, `[qwen-agent] 开始克隆 ${url}\n`);
+    appendCloneLog(layer.layer_id, `[agent-qwen] 开始克隆 ${url}\n`);
     void (async () => {
       try {
         cloneJobs.set(layer.layer_id, { ...cloneJobs.get(layer.layer_id), status: 'running' });
@@ -197,11 +197,11 @@ export function registerRoutes(app, { upload }) {
           credRoot,
           onProgress: (pct) => appendCloneLog(layer.layer_id, `\r${pct}%`),
         });
-        appendCloneLog(layer.layer_id, `\n[qwen-agent] 克隆完成 ${url}\n`);
+        appendCloneLog(layer.layer_id, `\n[agent-qwen] 克隆完成 ${url}\n`);
         cloneJobs.set(layer.layer_id, { status: 'done', error: '', finished_at: new Date().toISOString() });
         broadcast({ type: 'layer_graph_changed' });
       } catch (e) {
-        appendCloneLog(layer.layer_id, `\n[qwen-agent] 克隆失败: ${String(e?.message || e).slice(0, 1200)}\n`);
+        appendCloneLog(layer.layer_id, `\n[agent-qwen] 克隆失败: ${String(e?.message || e).slice(0, 1200)}\n`);
         cloneJobs.set(layer.layer_id, {
           status: 'failed',
           error: String(e?.message || e).slice(0, 1200),
@@ -251,9 +251,9 @@ export function registerRoutes(app, { upload }) {
           dir: path.join(layer.dir, alias),
           credRoot: resp?.repo_clone_credentials || {},
         });
-        appendCloneLog(layer.layer_id, `[qwen-agent] reclone 完成 ${repoUrl}\n`);
+        appendCloneLog(layer.layer_id, `[agent-qwen] reclone 完成 ${repoUrl}\n`);
       } catch (e) {
-        appendCloneLog(layer.layer_id, `[qwen-agent] reclone 失败 ${repoUrl}: ${String(e?.message || e)}\n`);
+        appendCloneLog(layer.layer_id, `[agent-qwen] reclone 失败 ${repoUrl}: ${String(e?.message || e)}\n`);
       }
     })();
     return res.status(202).json({ accepted: true, layer_id: layer.layer_id, clone_alias: alias });
@@ -618,7 +618,7 @@ export function registerRoutes(app, { upload }) {
   });
 
   api.get('/project/active', (req, res) =>
-    res.json({ active_tip_layer_id: bootstrapState.bootstrap_layer_id, note: 'qwen-agent' }),
+    res.json({ active_tip_layer_id: bootstrapState.bootstrap_layer_id, note: 'agent-qwen' }),
   );
 
   api.get('/auto-run-steps', (req, res) => {

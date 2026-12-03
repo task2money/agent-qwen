@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run qwen-agent locally in Docker.
+# Run agent-qwen locally in Docker.
 #
 #   ./run.sh                                  # build if needed, start on :8765
 #   ACCESS_TOKEN=dev-local-token ./run.sh

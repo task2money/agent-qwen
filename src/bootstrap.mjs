@@ -127,13 +127,13 @@ async function cloneRepos(client, detail, layerDir) {
   const jobs = collectRepoJobs(detail);
   bootstrapState.repos = jobs.map((j) => j.url);
   if (!jobs.length) return [];
-  appendBootstrapLog(`[qwen-agent] 关联仓库 ${jobs.length} 个，开始克隆…\n`);
+  appendBootstrapLog(`[agent-qwen] 关联仓库 ${jobs.length} 个，开始克隆…\n`);
   let credRoot = {};
   try {
     const credResp = await client.repoCloneCredentials();
     credRoot = credMap(credResp);
   } catch (e) {
-    appendBootstrapLog(`[qwen-agent] 拉取克隆凭证失败：${String(e?.message || e).slice(0, 400)}\n`);
+    appendBootstrapLog(`[agent-qwen] 拉取克隆凭证失败：${String(e?.message || e).slice(0, 400)}\n`);
   }
 
   const results = [];
@@ -149,7 +149,7 @@ async function cloneRepos(client, detail, layerDir) {
       ? path.join(staging, `${i}-${repositoryDirName(job.url)}`)
       : path.join(layerDir, targetRel);
     fs.mkdirSync(path.dirname(cloneDir), { recursive: true });
-    appendBootstrapLog(`[qwen-agent] (${i + 1}/${total}) 克隆 ${job.url} → ${isNested ? `staging/${path.basename(cloneDir)}` : targetRel}\n`);
+    appendBootstrapLog(`[agent-qwen] (${i + 1}/${total}) 克隆 ${job.url} → ${isNested ? `staging/${path.basename(cloneDir)}` : targetRel}\n`);
     try {
       await gitClone({
         url: job.url,
@@ -166,7 +166,7 @@ async function cloneRepos(client, detail, layerDir) {
         },
       });
       results.push({ url: job.url, ok: true, dir: cloneDir });
-      appendBootstrapLog(`[qwen-agent] (${i + 1}/${total}) 完成 ${repositoryDirName(job.url)}\n`);
+      appendBootstrapLog(`[agent-qwen] (${i + 1}/${total}) 完成 ${repositoryDirName(job.url)}\n`);
       void client
         .cloneProgress(100, `项目克隆 (${i + 1}/${total}) 完成 ${repositoryDirName(job.url)}`, job.url, {
           phase: 'bootstrap',
@@ -176,7 +176,7 @@ async function cloneRepos(client, detail, layerDir) {
         .catch(() => {});
     } catch (e) {
       results.push({ url: job.url, ok: false, error: String(e?.message || e) });
-      appendBootstrapLog(`[qwen-agent] (${i + 1}/${total}) 失败 ${repositoryDirName(job.url)}: ${String(e?.message || e).slice(0, 500)}\n`);
+      appendBootstrapLog(`[agent-qwen] (${i + 1}/${total}) 失败 ${repositoryDirName(job.url)}: ${String(e?.message || e).slice(0, 500)}\n`);
     }
   }
 
@@ -196,9 +196,9 @@ async function cloneRepos(client, detail, layerDir) {
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.rmSync(dest, { recursive: true, force: true });
       fs.renameSync(src, dest);
-      appendBootstrapLog(`[qwen-agent] 子仓 ${job.url} 已移入 ${path.relative(layerDir, dest)}\n`);
+      appendBootstrapLog(`[agent-qwen] 子仓 ${job.url} 已移入 ${path.relative(layerDir, dest)}\n`);
     } catch (e) {
-      appendBootstrapLog(`[qwen-agent] 子仓移入失败 ${job.url}: ${String(e?.message || e)}\n`);
+      appendBootstrapLog(`[agent-qwen] 子仓移入失败 ${job.url}: ${String(e?.message || e)}\n`);
     }
   }
   return results;
@@ -295,7 +295,7 @@ export async function runBootstrap(client = api()) {
     bootstrapState.ready = true;
     writeBootstrapMarker(layer.layer_id);
     appendBootstrapLog(
-      `[qwen-agent] 引导克隆完成：成功 ${results.filter((r) => r.ok).length}/${results.length}` +
+      `[agent-qwen] 引导克隆完成：成功 ${results.filter((r) => r.ok).length}/${results.length}` +
         (results.some((r) => !r.ok) ? '（失败仓库可稍后重试）' : '') +
         '\n',
     );

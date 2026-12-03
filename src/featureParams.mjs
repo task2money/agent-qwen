@@ -81,7 +81,7 @@ function providersForDisplay(envMap) {
 
 export function serviceConfigYaml(envMap = {}) {
   const doc = {
-    runtime: 'qwen-agent',
+    runtime: 'agent-qwen',
     model: {
       name: String(envMap.TASK_AGENT_MODEL || ''),
       provider: String(envMap.TASK_AGENT_MODEL_PROVIDER || ''),

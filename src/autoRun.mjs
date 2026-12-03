@@ -61,7 +61,7 @@ async function deliver(client, detail) {
     const status = await gitStatusPorcelain(repo.dir);
     if (!status.trim()) continue;
     const remote = await gitRemoteUrl(repo.dir);
-    const commit = await gitCommit(repo.dir, `chore(qwen-agent): auto-run deliver ${new Date().toISOString()}`);
+    const commit = await gitCommit(repo.dir, `chore(agent-qwen): auto-run deliver ${new Date().toISOString()}`);
     if (commit.code !== 0) {
       logWarn('auto_run_commit_failed', { repo: remote, stderr: String(commit.stderr || '').slice(0, 300) });
       continue;

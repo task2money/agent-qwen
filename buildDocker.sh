@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build (and optionally push) the qwen-agent image.
+# Build (and optionally push) the agent-qwen image.
 #
 # Usage:
 #   ./buildDocker.sh                                   # local load: qwen-ide:local

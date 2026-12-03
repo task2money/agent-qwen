@@ -88,7 +88,7 @@ function waitFor(fn, timeoutMs = 20000, interval = 250) {
 }
 
 test('bootstrap talks to SaaS, clones repos and applies feature params', async (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'qwen-agent-it-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-qwen-it-'));
   const state = path.join(root, 'state');
   const layers = path.join(root, 'layers');
   const qwenHome = path.join(root, 'qwen-home');
