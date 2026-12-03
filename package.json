@@ -1,0 +1,20 @@
+{
+  "name": "qwen-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Qwen Code SaaS container runtime: serves the daydaymoney machine-container API and runs qwen-code headless in per-task writable layers.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "dev": "node src/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^2.5.0",
+    "yaml": "^2.7.0"
+  }
+}

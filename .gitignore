@@ -1,0 +1,11 @@
+node_modules/
+npm-debug.log*
+.DS_Store
+.run-state/
+onlineProject/
+onlineProject_state/
+qwen-home/
+*.log
+.env
+.env.*
+!.env.example

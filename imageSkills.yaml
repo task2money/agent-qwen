@@ -1,0 +1,8 @@
+version: 1
+skills:
+  - name: general-coding
+    description: 本镜像默认软件开发流程（理解任务、修改代码、运行测试、提交）
+  - name: code-review
+    description: 代码审查（正确性、可维护性、安全与性能问题）
+  - name: test-fix
+    description: 定位并修复失败测试，补齐回归用例
