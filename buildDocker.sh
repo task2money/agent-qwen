@@ -57,12 +57,12 @@ if [ "$DO_PUSH" = "1" ]; then
       linux/arm64) slug=arm64 ;;
       *) echo "[buildDocker] unsupported platform: $plat" >&2; exit 1 ;;
     esac
-    ref_ts="${base}:${slug}-${TS}"
+    ref_ts="${base}:${slug}_${TS}"
     ref_latest="${base}:${slug}-latest"
     echo "[buildDocker] build+push: $ref_ts and $ref_latest ($plat)" >&2
     "${BX[@]}" "${BUILD_ARGS[@]}" --platform "$plat" -t "$ref_ts" -t "$ref_latest" --push "$SCRIPT_DIR"
   done
-  echo "[buildDocker] pushed: ${base}:<arch>-${TS} and <arch>-latest" >&2
+  echo "[buildDocker] pushed: ${base}:<arch>_${TS} and <arch>-latest" >&2
   exit 0
 fi
 

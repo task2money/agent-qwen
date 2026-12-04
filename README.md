@@ -107,7 +107,7 @@ PUBLIC_IP='<宿主机公网 IP>'
 ```bash
 # 默认目标仓库：crpi-072yxtdg2bzlynb0.cn-hongkong.personal.cr.aliyuncs.com/daydaymoney/qwen-ide
 docker login crpi-072yxtdg2bzlynb0.cn-hongkong.personal.cr.aliyuncs.com
-DOCKER_PUSH=1 ./buildDocker.sh                # x86_64-<UTC 时间戳> + x86_64-latest
+DOCKER_PUSH=1 ./buildDocker.sh                # x86_64_<UTC 时间戳> + x86_64-latest
 DOCKER_PUSH=1 DOCKER_PLATFORMS=all ./buildDocker.sh
 ```
 
